@@ -1,0 +1,1183 @@
+// Skema database Dashboard Pengurus RW 08.
+// Nama tabel/kolom di database memakai snake_case (@@map / @map).
+// Kolom berakhiran "Enc" dienkripsi AES-256-GCM di tingkat aplikasi (src/lib/crypto.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Enum ─────────────
+
+enum Role {
+  RW_ADMIN
+  RT_ADMIN
+  SECURITY // satpam: pekerja (bukan warga), masuk lewat aplikasi; kirim & tangani darurat saat bertugas
+}
+
+enum Position {
+  KETUA
+  SEKRETARIS
+  BENDAHARA
+  STAF // jabatan bebas (mis. Wakil Ketua, Seksi Keamanan); hak akses per akun
+  KEAMANAN // PIC Keamanan RW: kelola akun satpam & jadwal jaga
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum SignatureSource {
+  UPLOAD
+  DRAW
+}
+
+enum HouseholdStatus {
+  ACTIVE
+  MOVED
+}
+
+/**
+ * Akun aplikasi warga: daftar sendiri dari aplikasi menunggu persetujuan pengurus RT.
+ */
+enum AccountApproval {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RegistrationSource {
+  STAFF // disiapkan pengurus (input manual / import)
+  SELF // dibuat dari pendaftaran di aplikasi warga
+}
+
+enum ResidenceStatus {
+  OWNED
+  RENTED
+}
+
+enum Relation {
+  SPOUSE
+  CHILD
+  PARENT
+  IN_LAW
+  SIBLING
+  GRANDCHILD
+  NEPHEW
+  RELATIVE
+  OTHER
+}
+
+enum TransactionType {
+  IN
+  OUT
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+}
+
+enum DepositStatus {
+  PENDING // dikirim pengurus RT, menunggu verifikasi RW
+  RECORDED // lunas (dicatat / disetujui RW)
+  REJECTED // bukti ditolak RW
+  CANCELLED // dibatalkan pengurus RT sebelum diverifikasi
+  VOID // dibatalkan RW setelah lunas (salah catat)
+}
+
+enum TransactionSource {
+  MANUAL
+  DEPOSIT // dari setoran RT (otomatis)
+}
+
+/**
+ * Dasar hitung iuran setoran: nominal tetap per RT, atau rincian item per KK × jumlah KK aktif RT pada bulan tagihan.
+ */
+enum DueBasis {
+  PER_RT
+  PER_HOUSEHOLD
+}
+
+enum DueSchedule {
+  MONTHLY
+  YEARLY
+  ONCE // sekali bayar dengan batas waktu
+}
+
+enum ComplaintStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+  REJECTED
+}
+
+/**
+ * Jenis masukan warga: kritik & saran cukup ditanggapi; laporan ditangani seperti pengaduan.
+ */
+enum ComplaintType {
+  CRITIQUE // Kritik
+  SUGGESTION // Saran
+  REPORT // Laporan
+}
+
+enum ComplaintCategory {
+  ENVIRONMENT // Lingkungan
+  CLEANLINESS // Kebersihan
+  INFRASTRUCTURE // Infrastruktur (jalan, drainase, penerangan)
+  SERVICE // Pelayanan (pengurus, administrasi)
+  FACILITY // Fasilitas umum
+  SECURITY // Keamanan
+  OTHER // Lainnya
+}
+
+enum AnnouncementCategory {
+  GENERAL // Umum
+  EVENT // Kegiatan
+  ENVIRONMENT // Lingkungan
+  ADMINISTRATION // Administrasi
+  SECURITY // Keamanan
+}
+
+enum ComplaintAction {
+  SUBMIT
+  PROCESS
+  RESOLVE
+  REJECT
+}
+
+enum KotaType {
+  KOTA
+  KABUPATEN
+}
+
+enum TemplateSource {
+  DOCX
+  EDITOR
+  /// Form PDF eksternal (mis. Disdukcapil): warga upload PDF, pengurus tempel TTD.
+  EXTERNAL_PDF
+}
+
+enum LetterFlow {
+  RT_RW
+  RW_ONLY
+  RT_ONLY
+}
+
+enum LetterStatus {
+  WAIT_RT
+  WAIT_RW
+  REVISION_CITIZEN
+  SIGNED
+  REJECTED
+}
+
+enum LetterAction {
+  SUBMIT
+  RESUBMIT
+  SIGN_RT
+  SIGN_RW
+  CHECK_RW // diperiksa Sekretaris RW sebelum TTD RW
+  REVISE
+  REJECT
+}
+
+enum CameraStatus {
+  ONLINE
+  OFFLINE
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+enum NotificationType {
+  LETTER
+  COMPLAINT
+  ANNOUNCEMENT
+  ACCOUNT
+  EMERGENCY
+}
+
+enum ResetRequestStatus {
+  PENDING
+  DONE // password sudah direset pengurus
+  DISMISSED // diabaikan pengurus
+}
+
+enum Channel {
+  APP
+  WHATSAPP
+  EMAIL
+}
+
+// ───────────── Wilayah & pengguna ─────────────
+
+// Nama wilayah disimpan tanpa awalan ("Sukamaju", bukan "Kelurahan Sukamaju");
+// awalan ditambahkan saat ditampilkan (kop surat) sesuai `kotaType`.
+model Rw {
+  id                 String   @id @default(uuid()) @db.Uuid
+  name               String
+  kelurahan          String
+  kecamatan          String
+  kota               String
+  kotaType           KotaType @default(KOTA) @map("kota_type")
+  address            String?
+  phone              String?
+  email              String?
+  logoKey            String?  @map("logo_key")
+  stampKey           String?  @map("stamp_key")
+  letterNumberFormat String   @default("{no}/RW08/{bulan_romawi}/{tahun}") @map("letter_number_format")
+  signatureHeightCm  Float    @default(1.8) @map("signature_height_cm") // tinggi TTD RT & RW di surat (cm)
+  stampSizeCm        Float    @default(2.6) @map("stamp_size_cm") // sisi cap RW di surat (cm)
+  signatureOffsetXCm Float    @default(0) @map("signature_offset_x_cm") // geser TTD dari titik penanda (cm, + ke kanan)
+  signatureOffsetYCm Float    @default(0) @map("signature_offset_y_cm") // (cm, + ke bawah)
+  stampOffsetXCm     Float    @default(0) @map("stamp_offset_x_cm")
+  stampOffsetYCm     Float    @default(0) @map("stamp_offset_y_cm")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  rts       Rt[]
+  templates LetterTemplate[]
+
+  @@map("rw")
+}
+
+model Rt {
+  id        String    @id @default(uuid()) @db.Uuid
+  rwId      String    @map("rw_id") @db.Uuid
+  code      String // "RT 01"
+  name      String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rw                  Rw                     @relation(fields: [rwId], references: [id])
+  users               User[]
+  permissions         RtPermission[]
+  permissionLimits    RtPermissionLimit[]
+  households          Household[]
+  deposits            RtDeposit[]
+  dueBills            RtDueBill[]
+  resetRequests       PasswordResetRequest[]
+  complaints          Complaint[]
+  letterRequests      LetterRequest[]
+  announcementTargets AnnouncementTarget[]
+  emergencyAlerts     EmergencyAlert[]
+  securityShifts      SecurityShiftRt[]
+  announcements       Announcement[]
+  cameras             Camera[]
+
+  @@unique([rwId, code])
+  @@map("rt")
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  name               String
+  phone              String    @unique
+  email              String?   @unique
+  username           String    @unique
+  passwordHash       String    @map("password_hash")
+  // Password awal/reset dari Admin RW wajib diganti pemilik akun sebelum memakai fitur lain.
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  passwordChangedAt  DateTime? @map("password_changed_at")
+  role               Role
+  rtId               String?   @map("rt_id") @db.Uuid // null untuk RW_ADMIN
+  position           Position? // RT: jabatan RT. RW: KETUA / SEKRETARIS / BENDAHARA (null = admin dengan akses penuh)
+  title              String? // nama jabatan untuk STAF
+  householdId        String?   @unique @map("household_id") @db.Uuid // KK milik pengurus ini (pengurus yang juga warga)
+  twoFaEnabled       Boolean   @default(false) @map("two_fa_enabled")
+  theme              Theme     @default(SYSTEM)
+  active             Boolean   @default(true)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  rt                 Rt?                    @relation(fields: [rtId], references: [id])
+  sessions           Session[]
+  signatures         Signature[]
+  notificationPrefs  NotificationPref[]
+  auditLogs          AuditLog[]
+  announcements      Announcement[]
+  complaintEvents    ComplaintEvent[]
+  letterEvents       LetterEvent[]
+  transactions       Transaction[]
+  dueRates           RtDueRate[]
+  createdDues        RtDue[]
+  recordedDeposits   RtDeposit[]            @relation("DepositRecorder")
+  voidedDeposits     RtDeposit[]            @relation("DepositVoider")
+  reviewedDeposits   RtDeposit[]            @relation("DepositReviewer")
+  closedReports      FinanceReport[]
+  handledResets      PasswordResetRequest[]
+  reviewedAccounts   WargaAccount[]         @relation("AccountReviewer")
+  rtSignedLetters    LetterRequest[]        @relation("RtSigner")
+  closedEmergencies  EmergencyAlert[]       @relation("EmergencyCloser")
+  sentEmergencies    EmergencyAlert[]       @relation("EmergencySender")
+  handledEmergencies EmergencyAlert[]       @relation("EmergencyHandler")
+  guardShifts        SecurityShift[]        @relation("GuardShifts")
+  createdShifts      SecurityShift[]        @relation("ShiftCreator")
+  devices            StaffDevice[]
+  notifications      StaffNotification[]
+  household          Household?             @relation("StaffHousehold", fields: [householdId], references: [id], onDelete: SetNull)
+  rwSignedLetters    LetterRequest[]        @relation("RwSigner")
+  rwCheckedLetters   LetterRequest[]        @relation("RwChecker")
+  userPermissions    UserPermission[]
+
+  @@index([rtId])
+  @@map("users")
+}
+
+model Session {
+  id                       String    @id @default(uuid()) @db.Uuid
+  userId                   String    @map("user_id") @db.Uuid
+  refreshTokenHash         String    @unique @map("refresh_token_hash")
+  previousRefreshTokenHash String?   @map("previous_refresh_token_hash")
+  userAgent                String?   @map("user_agent")
+  ip                       String?
+  expiresAt                DateTime  @map("expires_at")
+  lastUsedAt               DateTime  @default(now()) @map("last_used_at")
+  revokedAt                DateTime? @map("revoked_at")
+  createdAt                DateTime  @default(now()) @map("created_at")
+
+  user    User          @relation(fields: [userId], references: [id])
+  devices StaffDevice[]
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// Batas izin dari Admin RW untuk satu RT. Baris yang belum ada = diizinkan.
+model RtPermissionLimit {
+  rtId          String   @map("rt_id") @db.Uuid
+  permissionKey String   @map("permission_key")
+  allowed       Boolean
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  rt Rt @relation(fields: [rtId], references: [id])
+
+  @@id([rtId, permissionKey])
+  @@map("rt_permission_limits")
+}
+
+// Izin per akun untuk jabatan STAF (diatur Ketua RT dalam batas RW).
+model UserPermission {
+  userId        String   @map("user_id") @db.Uuid
+  permissionKey String   @map("permission_key")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionKey])
+  @@map("user_permissions")
+}
+
+model RtPermission {
+  id            String   @id @default(uuid()) @db.Uuid
+  rtId          String   @map("rt_id") @db.Uuid
+  position      Position
+  permissionKey String   @map("permission_key")
+  allowed       Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  rt Rt @relation(fields: [rtId], references: [id])
+
+  @@unique([rtId, position, permissionKey])
+  @@map("rt_permissions")
+}
+
+model Signature {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @map("user_id") @db.Uuid
+  imageKey  String          @map("image_key")
+  source    SignatureSource
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  user            User            @relation(fields: [userId], references: [id])
+  rtSignedLetters LetterRequest[] @relation("RtSignature")
+  rwSignedLetters LetterRequest[] @relation("RwSignature")
+
+  @@index([userId, active])
+  @@map("signatures")
+}
+
+// ───────────── Data warga ─────────────
+
+// Data KK: disiapkan pengurus (input manual / import Excel) atau dibuat dari pendaftaran di aplikasi (menunggu persetujuan RT).
+// NIK kepala keluarga = kunci; pendaftaran dengan NIK yang sudah disiapkan pengurus dihubungkan ke data tersebut.
+// Kolom opsional di bawah wajib diisi agar data dianggap lengkap (lihat household.completeness).
+model Household {
+  id              String             @id @default(uuid()) @db.Uuid
+  rtId            String             @map("rt_id") @db.Uuid
+  headName        String             @map("head_name")
+  headNikEnc      String             @map("head_nik_enc")
+  nikHash         String             @unique @map("nik_hash")
+  kkNumberEnc     String?            @map("kk_number_enc")
+  headDob         DateTime?          @map("head_dob") @db.Date
+  phone           String?            @unique // diisi saat daftar di aplikasi (atau oleh pengurus); dipakai warga untuk login
+  job             String?
+  houseNo         String?            @map("house_no")
+  street          String?
+  residenceStatus ResidenceStatus?   @map("residence_status")
+  ktpKey          String?            @map("ktp_key")
+  status          HouseholdStatus    @default(ACTIVE)
+  registeredVia   RegistrationSource @default(STAFF) @map("registered_via")
+  approvedAt      DateTime?          @map("approved_at") // KK dari aplikasi: saat disetujui RT
+  movedAt         DateTime?          @map("moved_at") @db.Date
+  moveNote        String?            @map("move_note")
+  createdById     String?            @map("created_by") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  deletedAt       DateTime?          @map("deleted_at")
+  version         Int                @default(1)
+
+  rt                Rt                     @relation(fields: [rtId], references: [id])
+  account           WargaAccount?
+  members           HouseholdMember[]
+  rentals           Rental[]
+  complaints        Complaint[]
+  letterRequests    LetterRequest[]
+  announcementReads AnnouncementRead[]
+  notifications     WargaNotification[]
+  emergencyAlerts   EmergencyAlert[]
+  staffUser         User?                  @relation("StaffHousehold")
+  resetRequests     PasswordResetRequest[]
+
+  @@index([rtId, status])
+  @@index([rtId, houseNo])
+  @@map("households")
+}
+
+// Akun login warga untuk aplikasi mobile: no. HP (households.phone) + password.
+model WargaAccount {
+  id                 String          @id @default(uuid()) @db.Uuid
+  householdId        String          @unique @map("household_id") @db.Uuid
+  passwordHash       String          @map("password_hash")
+  mustChangePassword Boolean         @default(true) @map("must_change_password")
+  active             Boolean         @default(true)
+  lastLoginAt        DateTime?       @map("last_login_at")
+  passwordChangedAt  DateTime?       @map("password_changed_at")
+  approval           AccountApproval @default(APPROVED) // daftar dari aplikasi = PENDING sampai disetujui RT
+  reviewedAt         DateTime?       @map("reviewed_at")
+  reviewedById       String?         @map("reviewed_by") @db.Uuid
+  rejectReason       String?         @map("reject_reason")
+  /**
+   * Nomor HP pendaftar saat klaim KK pengurus; diterapkan ke households.phone setelah RT menyetujui.
+   */
+  pendingPhone       String?         @unique @map("pending_phone")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  household  Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  reviewedBy User?          @relation("AccountReviewer", fields: [reviewedById], references: [id])
+  sessions   WargaSession[]
+  devices    WargaDevice[]
+
+  @@index([approval])
+  @@map("warga_accounts")
+}
+
+model WargaSession {
+  id                       String    @id @default(uuid()) @db.Uuid
+  accountId                String    @map("account_id") @db.Uuid
+  refreshTokenHash         String    @unique @map("refresh_token_hash")
+  previousRefreshTokenHash String?   @map("previous_refresh_token_hash")
+  userAgent                String?   @map("user_agent")
+  ip                       String?
+  expiresAt                DateTime  @map("expires_at")
+  lastUsedAt               DateTime  @default(now()) @map("last_used_at")
+  revokedAt                DateTime? @map("revoked_at")
+  createdAt                DateTime  @default(now()) @map("created_at")
+
+  account WargaAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  devices WargaDevice[]
+
+  @@index([accountId])
+  @@map("warga_sessions")
+}
+
+// Perangkat aplikasi warga untuk push notification (token FCM). Terikat ke sesi login:
+// sesi dicabut (logout/reset password) → perangkat tidak lagi menerima push.
+model WargaDevice {
+  token     String         @id
+  accountId String         @map("account_id") @db.Uuid
+  sessionId String?        @map("session_id") @db.Uuid
+  platform  DevicePlatform
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  account WargaAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  session WargaSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([accountId])
+  @@map("warga_devices")
+}
+
+// Kotak notifikasi aplikasi warga (per KK).
+model WargaNotification {
+  id          String           @id @default(uuid()) @db.Uuid
+  householdId String           @map("household_id") @db.Uuid
+  type        NotificationType
+  title       String
+  body        String
+  refId       String?          @map("ref_id") // id surat / pengaduan / pengumuman / pembayaran
+  readAt      DateTime?        @map("read_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, createdAt])
+  @@map("warga_notifications")
+}
+
+// Permintaan reset password dari aplikasi warga ("lupa password"), ditangani pengurus RT.
+model PasswordResetRequest {
+  id          String             @id @default(uuid()) @db.Uuid
+  householdId String             @map("household_id") @db.Uuid
+  rtId        String             @map("rt_id") @db.Uuid
+  status      ResetRequestStatus @default(PENDING)
+  ip          String?
+  handledById String?            @map("handled_by") @db.Uuid
+  handledAt   DateTime?          @map("handled_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  rt        Rt        @relation(fields: [rtId], references: [id])
+  handledBy User?     @relation(fields: [handledById], references: [id])
+
+  @@index([rtId, status])
+  @@index([householdId, status])
+  @@map("password_reset_requests")
+}
+
+// Anggota keluarga dicatat TANPA NIK.
+model HouseholdMember {
+  id          String    @id @default(uuid()) @db.Uuid
+  householdId String    @map("household_id") @db.Uuid
+  name        String
+  relation    Relation
+  dob         DateTime? @db.Date
+  position    Int       @default(0) // urutan tampil (mis. anak ke-1, ke-2, …)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
+  @@map("household_members")
+}
+
+model Rental {
+  id          String    @id @default(uuid()) @db.Uuid
+  householdId String    @map("household_id") @db.Uuid
+  ownerName   String    @map("owner_name")
+  ownerPhone  String?   @map("owner_phone")
+  startDate   DateTime? @map("start_date") @db.Date
+  endDate     DateTime  @map("end_date") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([endDate])
+  @@map("rentals")
+}
+
+// ───────────── Keuangan RT ─────────────
+// Nominal rupiah disimpan sebagai bilangan bulat.
+
+// Kas RT. Transaksi dari IPL dibuat otomatis dan tidak bisa diubah manual.
+model Transaction {
+  id          String            @id @default(uuid()) @db.Uuid
+  bookId      String            @map("book_id") @db.Uuid
+  type        TransactionType
+  source      TransactionSource @default(MANUAL)
+  amount      Int
+  description String
+  date        DateTime          @db.Date
+  proofKey    String?           @map("proof_key")
+  proofType   String?           @map("proof_type")
+  createdById String            @map("created_by") @db.Uuid
+  version     Int               @default(0)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  deletedAt   DateTime?         @map("deleted_at")
+
+  book      CashBook   @relation(fields: [bookId], references: [id])
+  createdBy User       @relation(fields: [createdById], references: [id])
+  deposit   RtDeposit?
+
+  @@index([bookId, date])
+  @@map("transactions")
+}
+
+// Tutup buku bulanan: angka dibekukan & transaksi bulan itu terkunci.
+model FinanceReport {
+  id         String   @id @default(uuid()) @db.Uuid
+  bookId     String   @map("book_id") @db.Uuid
+  period     String // YYYY-MM
+  opening    Int
+  income     Int
+  expense    Int
+  closing    Int
+  closedById String   @map("closed_by") @db.Uuid
+  closedAt   DateTime @default(now()) @map("closed_at")
+
+  book     CashBook @relation(fields: [bookId], references: [id])
+  closedBy User     @relation(fields: [closedById], references: [id])
+
+  @@unique([bookId, period])
+  @@map("finance_reports")
+}
+
+// ───────────── Pengaduan ─────────────
+
+model Complaint {
+  id          String            @id @default(uuid()) @db.Uuid
+  code        Int               @unique @default(autoincrement()) // nomor tampilan PGD-0001
+  rtId        String            @map("rt_id") @db.Uuid
+  householdId String            @map("household_id") @db.Uuid
+  type        ComplaintType     @default(REPORT)
+  category    ComplaintCategory // kritik & saran: OTHER (kategori hanya untuk laporan)
+  title       String
+  description String
+  location    String?
+  status      ComplaintStatus   @default(NEW)
+  closedAt    DateTime?         @map("closed_at")
+  version     Int               @default(0)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  rt        Rt               @relation(fields: [rtId], references: [id])
+  household Household        @relation(fields: [householdId], references: [id])
+  events    ComplaintEvent[]
+
+  @@index([rtId, status])
+  @@index([createdAt])
+  @@index([type])
+  @@map("complaints")
+}
+
+model ComplaintEvent {
+  id          String          @id @default(uuid()) @db.Uuid
+  complaintId String          @map("complaint_id") @db.Uuid
+  actorId     String?         @map("actor_id") @db.Uuid // null = warga lewat aplikasi
+  action      ComplaintAction
+  note        String?
+  photoKeys   String[]        @map("photo_keys") // foto pelapor (SUBMIT) atau bukti penanganan (RESOLVE)
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorId], references: [id])
+
+  @@index([complaintId])
+  @@map("complaint_events")
+}
+
+// ───────────── Surat ─────────────
+
+// Template surat: dari unggahan .docx (fileKey) atau dibuat di editor web (htmlBody).
+// `variables` = semua penanda [..] di template; `fields` = definisi isian warga untuk penanda non-standar.
+model LetterTemplate {
+  id          String         @id @default(uuid()) @db.Uuid
+  rwId        String         @map("rw_id") @db.Uuid
+  name        String
+  description String?
+  source      TemplateSource @default(DOCX)
+  fileKey     String?        @map("file_key")
+  fileName    String?        @map("file_name")
+  htmlBody    String?        @map("html_body")
+  flow        LetterFlow     @default(RT_RW)
+  active      Boolean        @default(true)
+  variables   String[]
+  fields      Json           @default("[]")
+  usageCount  Int            @default(0) @map("usage_count")
+  createdById String?        @map("created_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  deletedAt   DateTime?      @map("deleted_at")
+
+  rw       Rw              @relation(fields: [rwId], references: [id])
+  requests LetterRequest[]
+
+  @@map("letter_templates")
+}
+
+// Permohonan surat dari warga. Alur: WAIT_RT → WAIT_RW → SIGNED (lihat letter.service).
+// `data` = isian warga untuk variabel non-standar; `attachments` = [{ key, name, type, size }].
+model LetterRequest {
+  id            String       @id @default(uuid()) @db.Uuid
+  code          Int          @unique @default(autoincrement()) // nomor permohonan tampilan: SRT-000123
+  templateId    String       @map("template_id") @db.Uuid
+  householdId   String       @map("household_id") @db.Uuid
+  rtId          String       @map("rt_id") @db.Uuid
+  data          Json
+  attachments   Json         @default("[]")
+  /// PDF asli yang diunggah warga (alur EXTERNAL_PDF); tidak diubah saat TTD.
+  sourcePdfKey  String?      @map("source_pdf_key")
+  /// Posisi TTD PDF eksternal: { rt?: { nx, ny, page?, scale? }, rw?: … }.
+  /// nx/ny 0–1 dari kiri/bawah halaman (koordinat PDF); page 0-based (default halaman terakhir).
+  signPlacement Json?        @map("sign_placement")
+  status        LetterStatus
+  number        String?      @unique // nomor surat resmi, diberikan saat final
+  docKey        String?      @map("doc_key") // dokumen final (.docx)
+  pdfKey        String?      @map("pdf_key") // dokumen final (.pdf), bila konverter tersedia
+  rtSignatureId String?      @map("rt_signature_id") @db.Uuid
+  rwSignatureId String?      @map("rw_signature_id") @db.Uuid
+  rtSignedById  String?      @map("rt_signed_by") @db.Uuid
+  rwSignedById  String?      @map("rw_signed_by") @db.Uuid
+  rtSignedAt    DateTime?    @map("rt_signed_at")
+  rwSignedAt    DateTime?    @map("rw_signed_at")
+  rwCheckedById String?      @map("rw_checked_by") @db.Uuid // Sekretaris RW: kelengkapan sudah diperiksa
+  rwCheckedAt   DateTime?    @map("rw_checked_at")
+  finalizedAt   DateTime?    @map("finalized_at")
+  verifyHash    String?      @unique @map("verify_hash")
+  version       Int          @default(0) // optimistic lock
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  // Template boleh dihapus (soft) tanpa menghapus surat.
+  template    LetterTemplate @relation(fields: [templateId], references: [id])
+  household   Household      @relation(fields: [householdId], references: [id])
+  rt          Rt             @relation(fields: [rtId], references: [id])
+  rtSignature Signature?     @relation("RtSignature", fields: [rtSignatureId], references: [id])
+  rwSignature Signature?     @relation("RwSignature", fields: [rwSignatureId], references: [id])
+  rtSignedBy  User?          @relation("RtSigner", fields: [rtSignedById], references: [id])
+  rwSignedBy  User?          @relation("RwSigner", fields: [rwSignedById], references: [id])
+  rwCheckedBy User?          @relation("RwChecker", fields: [rwCheckedById], references: [id])
+  events      LetterEvent[]
+
+  @@index([rtId, status])
+  @@index([status])
+  @@index([householdId])
+  @@map("letter_requests")
+}
+
+// Nomor urut surat per RW per tahun (dipakai untuk {no} pada format nomor surat).
+model LetterCounter {
+  rwId String @map("rw_id") @db.Uuid
+  year Int
+  last Int    @default(0)
+
+  @@id([rwId, year])
+  @@map("letter_counters")
+}
+
+model LetterEvent {
+  id        String       @id @default(uuid()) @db.Uuid
+  requestId String       @map("request_id") @db.Uuid
+  actorId   String?      @map("actor_id") @db.Uuid // null = warga lewat aplikasi
+  action    LetterAction
+  note      String?
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  request LetterRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actor   User?         @relation(fields: [actorId], references: [id])
+
+  @@index([requestId])
+  @@map("letter_events")
+}
+
+// ───────────── Pengumuman ─────────────
+
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  authorId    String               @map("author_id") @db.Uuid
+  authorRtId  String?              @map("author_rt_id") @db.Uuid // null = dari RW
+  title       String
+  body        String
+  category    AnnouncementCategory @default(GENERAL)
+  imageKey    String?              @map("image_key")
+  targetAll   Boolean              @default(false) @map("target_all") // semua RT (termasuk RT yang ditambah kemudian)
+  publishedAt DateTime             @default(now()) @map("published_at")
+  editedAt    DateTime?            @map("edited_at")
+  version     Int                  @default(0)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  deletedAt   DateTime?            @map("deleted_at")
+
+  author   User                 @relation(fields: [authorId], references: [id])
+  authorRt Rt?                  @relation(fields: [authorRtId], references: [id])
+  targets  AnnouncementTarget[]
+  reads    AnnouncementRead[]
+
+  @@index([authorRtId, publishedAt])
+  @@index([publishedAt])
+  @@map("announcements")
+}
+
+model AnnouncementTarget {
+  announcementId String @map("announcement_id") @db.Uuid
+  rtId           String @map("rt_id") @db.Uuid
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  rt           Rt           @relation(fields: [rtId], references: [id])
+
+  @@id([announcementId, rtId])
+  @@map("announcement_targets")
+}
+
+model AnnouncementRead {
+  announcementId String   @map("announcement_id") @db.Uuid
+  householdId    String   @map("household_id") @db.Uuid
+  readAt         DateTime @default(now()) @map("read_at")
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  household    Household    @relation(fields: [householdId], references: [id])
+
+  @@id([announcementId, householdId])
+  @@map("announcement_reads")
+}
+
+// ───────────── CCTV ─────────────
+
+model Camera {
+  id         String       @id @default(uuid()) @db.Uuid
+  code       String       @unique // "CAM-01"
+  name       String
+  rtId       String?      @map("rt_id") @db.Uuid // null = area RW
+  rtspUrlEnc String       @map("rtsp_url_enc")
+  status     CameraStatus @default(OFFLINE)
+  lastSeenAt DateTime?    @map("last_seen_at")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  rt Rt? @relation(fields: [rtId], references: [id])
+
+  @@index([rtId])
+  @@map("cameras")
+}
+
+// ───────────── Notifikasi & audit ─────────────
+
+model NotificationPref {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  eventKey  String    @map("event_key")
+  channels  Channel[]
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, eventKey])
+  @@map("notification_prefs")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  meta      Json?
+  ip        String?
+  userAgent String?  @map("user_agent")
+  at        DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([actorId, at])
+  @@map("audit_logs")
+}
+
+// ───────────── Keuangan RW: kas & setoran RT ─────────────
+
+/**
+ * Buku kas RW (satu baris). Awal pembukuan, saldo awal, dan rekening tujuan setoran RT.
+ */
+model CashBook {
+  id             String   @id @default(uuid()) @db.Uuid
+  billingStart   String   @map("billing_start") // YYYY-MM; awal pembukuan kas
+  openingBalance Int      @default(0) @map("opening_balance")
+  bankName       String?  @map("bank_name")
+  accountNumber  String?  @map("account_number")
+  accountName    String?  @map("account_name")
+  paymentNote    String?  @map("payment_note")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  transactions Transaction[]
+  reports      FinanceReport[]
+
+  @@map("cash_books")
+}
+
+/**
+ * Iuran setoran RT ke RW, dibuat Admin RW. Nominal tetap per RT, atau item per KK × jumlah KK (lihat RtDueRate).
+ * Kunci periode tagihan: MONTHLY "YYYY-MM", YEARLY "YYYY", ONCE "ONCE".
+ */
+model RtDue {
+  id          String      @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  schedule    DueSchedule
+  basis       DueBasis    @default(PER_RT)
+  startPeriod String      @map("start_period") // YYYY-MM mulai ditagih (ONCE: bulan diterbitkan)
+  endPeriod   String?     @map("end_period") // YYYY-MM terakhir ditagih (MONTHLY/YEARLY); null = berjalan
+  dueDay      Int?        @map("due_day") // MONTHLY / YEARLY: tanggal jatuh tempo 1–28
+  dueMonth    Int?        @map("due_month") // YEARLY: bulan jatuh tempo 1–12
+  dueDate     DateTime?   @map("due_date") @db.Date // ONCE: batas bayar
+  position    Int         @default(0)
+  createdById String      @map("created_by") @db.Uuid
+  version     Int         @default(0)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  archivedAt  DateTime?   @map("archived_at")
+
+  createdBy User            @relation(fields: [createdById], references: [id])
+  rates     RtDueRate[]
+  bills     RtDueBill[]
+  items     RtDepositItem[]
+
+  @@map("rt_dues")
+}
+
+/**
+ * Nominal yang berlaku mulai bulan tertentu. PER_RT: amounts = [{ rtId, amount }] (RT yang tidak tercantum tidak ditagih).
+ * PER_HOUSEHOLD: amounts = [{ label, amount }] = rincian item per KK; tagihan RT = jumlah item × jumlah KK aktif RT.
+ */
+model RtDueRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  dueId         String   @map("due_id") @db.Uuid
+  effectiveFrom String   @map("effective_from") // YYYY-MM
+  amounts       Json
+  createdById   String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  due       RtDue @relation(fields: [dueId], references: [id], onDelete: Cascade)
+  createdBy User  @relation(fields: [createdById], references: [id])
+
+  @@unique([dueId, effectiveFrom])
+  @@map("rt_due_rates")
+}
+
+/**
+ * Setoran RT ke RW: dicatat Admin RW (langsung lunas) atau dikirim pengurus RT beserta bukti (menunggu verifikasi RW).
+ * Setoran yang lunas otomatis menjadi pemasukan kas RW.
+ */
+model RtDeposit {
+  id            String        @id @default(uuid()) @db.Uuid
+  code          Int           @unique @default(autoincrement()) // nomor tampilan SET-000001
+  rtId          String        @map("rt_id") @db.Uuid
+  amount        Int
+  method        PaymentMethod
+  status        DepositStatus @default(RECORDED)
+  paidAt        DateTime      @map("paid_at") @db.Date // tanggal bayar / transfer
+  proofKey      String?       @map("proof_key")
+  proofType     String?       @map("proof_type")
+  note          String?
+  voidNote      String?       @map("void_note")
+  reviewNote    String?       @map("review_note") // alasan penolakan
+  recordedById  String        @map("recorded_by") @db.Uuid // Admin RW (catat langsung) atau pengurus RT (kirim bukti)
+  reviewedById  String?       @map("reviewed_by") @db.Uuid
+  reviewedAt    DateTime?     @map("reviewed_at")
+  voidedById    String?       @map("voided_by") @db.Uuid
+  voidedAt      DateTime?     @map("voided_at")
+  transactionId String?       @unique @map("transaction_id") @db.Uuid
+  version       Int           @default(0)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  rt          Rt              @relation(fields: [rtId], references: [id])
+  recordedBy  User            @relation("DepositRecorder", fields: [recordedById], references: [id])
+  voidedBy    User?           @relation("DepositVoider", fields: [voidedById], references: [id])
+  reviewedBy  User?           @relation("DepositReviewer", fields: [reviewedById], references: [id])
+  transaction Transaction?    @relation(fields: [transactionId], references: [id])
+  items       RtDepositItem[]
+  bills       RtDueBill[]
+
+  @@index([rtId, status])
+  @@map("rt_deposits")
+}
+
+/**
+ * Rincian setoran (iuran + periode). Tetap tersimpan walau setorannya dibatalkan.
+ */
+model RtDepositItem {
+  id         String @id @default(uuid()) @db.Uuid
+  depositId  String @map("deposit_id") @db.Uuid
+  dueId      String @map("due_id") @db.Uuid
+  period     String
+  amount     Int
+  households Int? // iuran per KK: jumlah KK yang ditagihkan saat itu
+
+  deposit RtDeposit @relation(fields: [depositId], references: [id], onDelete: Cascade)
+  due     RtDue     @relation(fields: [dueId], references: [id])
+
+  @@index([depositId])
+  @@index([dueId, period])
+  @@map("rt_deposit_items")
+}
+
+/**
+ * Tagihan RT yang sudah lunas (satu per iuran × RT × periode). Dihapus saat setorannya dibatalkan.
+ */
+model RtDueBill {
+  id         String   @id @default(uuid()) @db.Uuid
+  dueId      String   @map("due_id") @db.Uuid
+  rtId       String   @map("rt_id") @db.Uuid
+  period     String
+  amount     Int
+  households Int? // iuran per KK: jumlah KK yang ditagihkan saat lunas
+  paidAt     DateTime @map("paid_at") @db.Date
+  depositId  String   @map("deposit_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  due     RtDue     @relation(fields: [dueId], references: [id])
+  rt      Rt        @relation(fields: [rtId], references: [id])
+  deposit RtDeposit @relation(fields: [depositId], references: [id], onDelete: Cascade)
+
+  @@unique([dueId, rtId, period])
+  @@index([depositId])
+  @@map("rt_due_bills")
+}
+
+// ───────────── Tombol darurat warga ─────────────
+
+enum EmergencyCategory {
+  HEALTH // butuh bantuan kesehatan
+  FIRE // kebakaran
+  THEFT // ada maling
+  OTHER // tulis sendiri (message wajib)
+}
+
+enum EmergencyStatus {
+  ACTIVE
+  HANDLING // sedang ditangani (satpam/pengurus menekan "Saya tangani")
+  CANCELLED // dibatalkan pengirim (mis. salah tekan)
+  RESOLVED // ditandai selesai oleh pengurus
+}
+
+/**
+ * Peringatan darurat: dikirim ke semua warga se-RW. Pengirimnya warga (householdId + accountId)
+ * atau pengurus (senderUserId; lokasi wajib ditulis karena akun pengurus tidak punya alamat).
+ */
+model EmergencyAlert {
+  id           String            @id @default(uuid()) @db.Uuid
+  householdId  String?           @map("household_id") @db.Uuid
+  accountId    String?           @map("account_id") @db.Uuid
+  senderUserId String?           @map("sender_user_id") @db.Uuid
+  rtId         String?           @map("rt_id") @db.Uuid // null = pengurus RW tanpa RT
+  category     EmergencyCategory
+  message      String?
+  location     String? // ditulis pengurus pengirim
+  status       EmergencyStatus   @default(ACTIVE)
+  closedAt     DateTime?         @map("closed_at")
+  closedById   String?           @map("closed_by") @db.Uuid
+  closeNote    String?           @map("close_note")
+  handledById  String?           @map("handled_by") @db.Uuid
+  handledAt    DateTime?         @map("handled_at")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  household Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  rt        Rt?        @relation(fields: [rtId], references: [id])
+  closedBy  User?      @relation("EmergencyCloser", fields: [closedById], references: [id])
+  sender    User?      @relation("EmergencySender", fields: [senderUserId], references: [id], onDelete: Restrict)
+  handledBy User?      @relation("EmergencyHandler", fields: [handledById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([householdId, status])
+  @@index([senderUserId, status])
+  @@map("emergency_alerts")
+}
+
+// ───────────── Notifikasi pengurus (aplikasi mobile mode pengurus) ─────────────
+
+enum StaffNotificationType {
+  EMERGENCY_NEW // peringatan darurat warga
+  LETTER_WAITING // surat menunggu TTD / pemeriksaan pengurus ini
+  COMPLAINT_NEW // pengaduan baru di RT
+  DEPOSIT_SUBMITTED // setoran RT dikirim, menunggu verifikasi RW
+  REGISTRATION_NEW // pendaftaran warga dari aplikasi menunggu persetujuan
+  PASSWORD_RESET_REQUEST // warga lupa password aplikasi, menunggu direset pengurus
+  SHIFT_ASSIGNED // satpam: jadwal jaga baru / berubah / dibatalkan
+  EMERGENCY_HANDLING // pengirim (pengurus/satpam): peringatannya sedang ditangani
+}
+
+/**
+ * Token FCM perangkat pengurus; terikat ke sesi login (logout / sesi dicabut → berhenti menerima push).
+ */
+model StaffDevice {
+  token     String         @id
+  userId    String         @map("user_id") @db.Uuid
+  sessionId String?        @map("session_id") @db.Uuid
+  platform  DevicePlatform
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("staff_devices")
+}
+
+/**
+ * Kotak notifikasi pengurus (per akun).
+ */
+model StaffNotification {
+  id        String                @id @default(uuid()) @db.Uuid
+  userId    String                @map("user_id") @db.Uuid
+  type      StaffNotificationType
+  title     String
+  body      String
+  refId     String?               @map("ref_id")
+  readAt    DateTime?             @map("read_at")
+  createdAt DateTime              @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("staff_notifications")
+}
+
+// ───────────── Keamanan: jadwal jaga satpam ─────────────
+
+/**
+ * Satu tugas jaga satpam (jadwal dinamis, diisi PIC Keamanan RW). Boleh melewati tengah malam (maks. 24 jam).
+ * Wilayah: semua RT (allRts) atau RT tertentu (rts). Satpam yang sedang bertugas tampil di aplikasi warga RT itu
+ * dan boleh menangani peringatan darurat di semua RT.
+ */
+model SecurityShift {
+  id          String   @id @default(uuid()) @db.Uuid
+  guardId     String   @map("guard_id") @db.Uuid
+  startsAt    DateTime @map("starts_at")
+  endsAt      DateTime @map("ends_at")
+  allRts      Boolean  @default(false) @map("all_rts")
+  note        String?
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  guard     User              @relation("GuardShifts", fields: [guardId], references: [id], onDelete: Cascade)
+  createdBy User?             @relation("ShiftCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  rts       SecurityShiftRt[]
+
+  @@index([startsAt, endsAt])
+  @@index([guardId, startsAt])
+  @@map("security_shifts")
+}
+
+model SecurityShiftRt {
+  shiftId String @map("shift_id") @db.Uuid
+  rtId    String @map("rt_id") @db.Uuid
+
+  shift SecurityShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  rt    Rt            @relation(fields: [rtId], references: [id], onDelete: Cascade)
+
+  @@id([shiftId, rtId])
+  @@index([rtId])
+  @@map("security_shift_rts")
+}

@@ -1,0 +1,35 @@
+{
+    "name": "Rewwin RW 8",
+    "short_name": "Rewwin RW 8",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#003178",
+    "theme_color": "#003178",
+    "description": "Aplikasi warga RW 08 Rewwin: surat, pengaduan, pengumuman, dan tombol darurat.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

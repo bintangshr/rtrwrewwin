@@ -1,0 +1,3282 @@
+{
+  "info": {
+    "name": "RW08 API",
+    "description": "Dashboard Pengurus & Aplikasi Warga RW 08 — API v1.\n\nBase URL (variabel `baseUrl`):\n• Server uji: http://localhost:4000/api/v1 (sementara, tanpa HTTPS — pakai data uji saja)\n• Lokal: http://localhost:4000/api/v1 (ubah juga `origin` ke http://localhost:5173)\n\nPengurus:\n1. Isi variabel collection `password` (password akun pengurus).\n2. Jalankan Auth → Login. Token akses otomatis disimpan ke `accessToken` dan dipakai request lain.\n3. Token berlaku 15 menit; jalankan Auth → Refresh untuk token baru.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "identifier",
+      "value": "admin.rw08"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "rwAdminId",
+      "value": ""
+    },
+    {
+      "key": "rtId",
+      "value": ""
+    },
+    {
+      "key": "rtAdminId",
+      "value": ""
+    },
+    {
+      "key": "householdId",
+      "value": ""
+    },
+    {
+      "key": "wargaAccessToken",
+      "value": ""
+    },
+    {
+      "key": "wargaRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "wargaPhone",
+      "value": "085711110001"
+    },
+    {
+      "key": "wargaPassword",
+      "value": "WargaAwal1"
+    },
+    {
+      "key": "templateId",
+      "value": ""
+    },
+    {
+      "key": "letterId",
+      "value": ""
+    },
+    {
+      "key": "letterVersion",
+      "value": "0"
+    },
+    {
+      "key": "complaintId",
+      "value": ""
+    },
+    {
+      "key": "complaintVersion",
+      "value": "0"
+    },
+    {
+      "key": "photoId",
+      "value": ""
+    },
+    {
+      "key": "announcementId",
+      "value": ""
+    },
+    {
+      "key": "announcementVersion",
+      "value": "0"
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "transactionVersion",
+      "value": "0"
+    },
+    {
+      "key": "period",
+      "value": "2026-09"
+    },
+    {
+      "key": "dueId",
+      "value": ""
+    },
+    {
+      "key": "dueVersion",
+      "value": ""
+    },
+    {
+      "key": "depositId",
+      "value": ""
+    },
+    {
+      "key": "depositVersion",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('accessToken', pm.response.json().accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{identifier}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "Refresh",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('accessToken', pm.response.json().accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Akun Saya",
+      "description": "Setting → Akun & Tanda tangan untuk pengurus yang sedang login. Akun baru / setelah reset Admin RW wajib menjalankan 'Ganti password' dulu.",
+      "item": [
+        {
+          "name": "Ganti password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 204) {",
+                  "  // Simpan password baru agar Auth → Login berikutnya memakai password ini.",
+                  "  pm.collectionVariables.set(\"password\", JSON.parse(pm.request.body.raw).newPassword);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"PasswordBaru1\"\n}"
+            },
+            "url": "{{baseUrl}}/me/password"
+          }
+        },
+        {
+          "name": "Ubah profil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ketua RT 01\",\n  \"email\": \"ketua.rt01@example.com\",\n  \"theme\": \"DARK\"\n}"
+            },
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "Sesi aktif",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/sessions"
+          }
+        },
+        {
+          "name": "Keluar dari perangkat lain",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/me/sessions"
+          }
+        },
+        {
+          "name": "Keluarkan satu sesi",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/me/sessions/<sessionId>"
+          }
+        },
+        {
+          "name": "Status tanda tangan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/signature"
+          }
+        },
+        {
+          "name": "Upload tanda tangan (PNG)",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "PNG maks. 1 MB, sebaiknya latar transparan"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/me/signature"
+          }
+        },
+        {
+          "name": "Simpan tanda tangan hasil kanvas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataUrl\": \"data:image/png;base64,<hasil canvas.toDataURL('image/png')>\"\n}"
+            },
+            "url": "{{baseUrl}}/me/signature",
+            "description": "Dashboard mengirim hasil canvas.toDataURL('image/png')."
+          }
+        },
+        {
+          "name": "Lihat gambar tanda tangan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/signature/image"
+          }
+        },
+        {
+          "name": "Hapus tanda tangan",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/me/signature"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setting RW (profil, cap, nomor surat)",
+      "description": "Khusus Admin RW: cap RW & format nomor surat.",
+      "item": [
+        {
+          "name": "Profil RW",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/profile"
+          }
+        },
+        {
+          "name": "Profil RW — ubah",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/settings/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"RW 08\",\n  \"kelurahan\": \"Sukamaju\",\n  \"kecamatan\": \"Cilodong\",\n  \"kota\": \"Depok\",\n  \"kotaType\": \"KOTA\",\n  \"address\": \"Balai Warga RW 08, Jl. Dahlia No. 1\",\n  \"phone\": \"081234560808\",\n  \"email\": \"sekretariat.rw08@example.com\"\n}"
+            },
+            "description": "Nama wilayah tanpa awalan; jenis daerah lewat kotaType (KOTA | KABUPATEN)."
+          }
+        },
+        {
+          "name": "Profil RW — unggah logo",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "JPG/PNG maks. 1 MB"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/settings/profile/logo"
+          }
+        },
+        {
+          "name": "Profil RW — lihat logo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/profile/logo"
+          }
+        },
+        {
+          "name": "Lihat pengaturan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/signature"
+          }
+        },
+        {
+          "name": "Ubah format nomor surat",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"letterNumberFormat\": \"{no}/RW08/{bulan_romawi}/{tahun}\"\n}"
+            },
+            "url": "{{baseUrl}}/settings/signature",
+            "description": "Penanda: {no} {bulan} {bulan_romawi} {tahun} {rt}. Wajib memuat {no}."
+          }
+        },
+        {
+          "name": "Upload cap RW (PNG)",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "PNG maks. 1 MB"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/settings/signature/stamp"
+          }
+        },
+        {
+          "name": "Lihat cap RW",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/signature/stamp"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin RW",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/rw-admins?q=&page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rw-admins"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "active",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('rwAdminId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Siti Aminah\",\n  \"username\": \"siti.rw08\",\n  \"phone\": \"081277778888\",\n  \"email\": \"siti@example.com\",\n  \"position\": \"SEKRETARIS\",\n  \"password\": \"GantiPassword1\"\n}"
+            },
+            "url": "{{baseUrl}}/rw-admins",
+            "description": "position opsional: KETUA | SEKRETARIS | BENDAHARA (kosong = admin akses penuh). Hanya satu Ketua RW aktif."
+          }
+        },
+        {
+          "name": "Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/rw-admins/{{rwAdminId}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Siti Aminah, S.E.\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/rw-admins/{{rwAdminId}}"
+          }
+        },
+        {
+          "name": "Set password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"PasswordBaru1\"\n}"
+            },
+            "url": "{{baseUrl}}/rw-admins/{{rwAdminId}}/password"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/rw-admins/{{rwAdminId}}"
+          }
+        }
+      ],
+      "description": "Khusus Ketua RW / admin. position: KETUA (semua menu) | SEKRETARIS (surat, pengumuman, data warga tanpa NIK & KTP) | BENDAHARA (keuangan) | null (admin akses penuh)."
+    },
+    {
+      "name": "RT",
+      "item": [
+        {
+          "name": "List RT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"rtId\", (pm.response.json().data.find(r => !r.officers.KETUA) || pm.response.json().data[0]).id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/rts",
+            "description": "Menyimpan otomatis ID RT pertama yang belum punya Ketua ke variabel rtId."
+          }
+        },
+        {
+          "name": "Permissions (matriks)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/rts/{{rtId}}/permissions"
+          }
+        },
+        {
+          "name": "Update permissions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": {\n    \"cctv.view_rt\": false\n  },\n  \"SEKRETARIS\": {\n    \"cctv.view_rt\": true\n  }\n}"
+            },
+            "url": "{{baseUrl}}/rts/{{rtId}}/permissions",
+            "description": "limit = batas izin RT (khusus Admin RW). SEKRETARIS/BENDAHARA bisa diubah Admin RW atau Ketua RT, harus dalam batas."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin RT",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/rt-admins?rtId={{rtId}}&page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rt-admins"
+              ],
+              "query": [
+                {
+                  "key": "rtId",
+                  "value": "{{rtId}}"
+                },
+                {
+                  "key": "position",
+                  "value": "KETUA",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "active",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Bila rtId belum diisi, ambil otomatis RT pertama yang belum punya Ketua (sama seperti RT → List RT).",
+                  "if (!pm.collectionVariables.get(\"rtId\")) {",
+                  "  pm.sendRequest({",
+                  "    url: pm.collectionVariables.get(\"baseUrl\") + \"/rts\",",
+                  "    method: \"GET\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"accessToken\") }",
+                  "  }, (err, res) => {",
+                  "    if (err || res.code !== 200) return console.warn(\"Gagal mengambil RT — jalankan Auth → Login dulu.\");",
+                  "    const data = res.json().data;",
+                  "    const rt = data.find(r => !r.officers.KETUA) || data[0];",
+                  "    pm.collectionVariables.set(\"rtId\", rt.id);",
+                  "    console.log(\"rtId otomatis diisi:\", rt.code);",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"rtAdminId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rtId\": \"{{rtId}}\",\n  \"position\": \"KETUA\",\n  \"name\": \"Agus Salim\",\n  \"username\": \"ketua.rt02\",\n  \"phone\": \"081255550201\",\n  \"password\": \"GantiPassword1\"\n}"
+            },
+            "url": "{{baseUrl}}/rt-admins"
+          }
+        },
+        {
+          "name": "Create staf",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Bila rtId belum diisi, ambil otomatis RT pertama yang belum punya Ketua (sama seperti RT → List RT).",
+                  "if (!pm.collectionVariables.get(\"rtId\")) {",
+                  "  pm.sendRequest({",
+                  "    url: pm.collectionVariables.get(\"baseUrl\") + \"/rts\",",
+                  "    method: \"GET\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"accessToken\") }",
+                  "  }, (err, res) => {",
+                  "    if (err || res.code !== 200) return console.warn(\"Gagal mengambil RT — jalankan Auth → Login dulu.\");",
+                  "    const data = res.json().data;",
+                  "    const rt = data.find(r => !r.officers.KETUA) || data[0];",
+                  "    pm.collectionVariables.set(\"rtId\", rt.id);",
+                  "    console.log(\"rtId otomatis diisi:\", rt.code);",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"rtAdminId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rtId\": \"{{rtId}}\",\n  \"position\": \"STAF\",\n  \"title\": \"Wakil Ketua\",\n  \"permissions\": [\n    \"letter.sign_rt\",\n    \"complaint.handle\"\n  ],\n  \"name\": \"Budi Wakil\",\n  \"username\": \"wakil.rt01\",\n  \"phone\": \"081234560011\",\n  \"password\": \"PasswordAwal1\"\n}"
+            },
+            "url": "{{baseUrl}}/rt-admins"
+          }
+        },
+        {
+          "name": "Update staf (jabatan & izin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Wakil Ketua RT\",\n  \"permissions\": [\n    \"letter.sign_rt\",\n    \"announcement.send_rt\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/rt-admins/{{rtAdminId}}"
+          }
+        },
+        {
+          "name": "Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/rt-admins/{{rtAdminId}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"H. Agus Salim\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/rt-admins/{{rtAdminId}}"
+          }
+        },
+        {
+          "name": "Set password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"PasswordBaru1\"\n}"
+            },
+            "url": "{{baseUrl}}/rt-admins/{{rtAdminId}}/password"
+          }
+        },
+        {
+          "name": "Ganti pengurus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"rtAdminId\", pm.response.json().current.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bambang\",\n  \"username\": \"bambang.rt02\",\n  \"phone\": \"081255550211\",\n  \"password\": \"GantiPassword1\"\n}"
+            },
+            "url": "{{baseUrl}}/rt-admins/{{rtAdminId}}/replace",
+            "description": "Akun lama dinonaktifkan (sesi & TTD), akun baru dibuat di RT & jabatan yang sama."
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/rt-admins/{{rtAdminId}}"
+          }
+        }
+      ],
+      "description": "Admin RW: semua RT. Ketua RT: pengurus RT-nya sendiri (Sekretaris, Bendahara, Staf), tidak bisa mengubah akun Ketua."
+    },
+    {
+      "name": "Template Surat (RW)",
+      "description": "Khusus Admin RW. Penanda ditulis [nama_variabel]. Variabel standar terisi otomatis; variabel lain menjadi isian warga (atur label lewat Update → fields).",
+      "item": [
+        {
+          "name": "Variabel standar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letter-templates/variables"
+          }
+        },
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/letter-templates?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "letter-templates"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "active",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "DOCX",
+                  "disabled": true,
+                  "description": "DOCX | EDITOR"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unggah .docx",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"templateId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "File Word .docx (maks. 5 MB) berisi penanda seperti [nama] [nik] [keperluan]"
+                },
+                {
+                  "key": "name",
+                  "value": "Surat Keterangan Domisili",
+                  "type": "text"
+                },
+                {
+                  "key": "flow",
+                  "value": "RT_RW",
+                  "type": "text",
+                  "description": "RT_RW | RW_ONLY | RT_ONLY"
+                },
+                {
+                  "key": "description",
+                  "value": "Untuk keperluan administrasi kependudukan",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/letter-templates/upload"
+          }
+        },
+        {
+          "name": "Buat dari editor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"templateId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/letter-templates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Surat Pengantar\",\n  \"flow\": \"RT_RW\",\n  \"htmlBody\": \"<h2 style=\\\"text-align: center\\\">SURAT PENGANTAR</h2><p>Nomor: [nomor_surat]</p><p>Yang bertanda tangan di bawah ini menerangkan bahwa <strong>[nama]</strong>, NIK [nik], beralamat di [alamat], adalah warga kami.</p><p>Surat ini diberikan untuk keperluan [keperluan].</p><p style=\\\"text-align: right\\\">[tanggal_surat]</p><p>[ttd_rt] [ttd_rw] [cap_rw]</p>\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}"
+          }
+        },
+        {
+          "name": "Update (label isian, alur, aktif)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flow\": \"RT_RW\",\n  \"active\": true,\n  \"fields\": [\n    {\n      \"key\": \"keperluan\",\n      \"label\": \"Keperluan surat\",\n      \"required\": true,\n      \"type\": \"textarea\",\n      \"maxLength\": 300\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Nonaktifkan (tidak tampil di aplikasi)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Ganti file .docx",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}/file"
+          }
+        },
+        {
+          "name": "Duplikat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"templateId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}/duplicate"
+          }
+        },
+        {
+          "name": "Unduh .docx",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}/download",
+            "description": "Klik Send and Download di Postman."
+          }
+        },
+        {
+          "name": "Pratinjau (data contoh)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}/preview",
+            "description": "Klik Send and Download di Postman."
+          }
+        },
+        {
+          "name": "Hapus",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/letter-templates/{{templateId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Surat (pengurus)",
+      "description": "Detail menyimpan letterId & letterVersion otomatis; aksi memakai versi itu.",
+      "item": [
+        {
+          "name": "Menunggu tindakan saya",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letters?mine=true"
+          }
+        },
+        {
+          "name": "Semua surat",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/letters?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "letters"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "WAIT_RW",
+                  "disabled": true,
+                  "description": "WAIT_RT | WAIT_RW | REVISION_CITIZEN | SIGNED | REJECTED"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"letterId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"letterVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letters/{{letterId}}"
+          }
+        },
+        {
+          "name": "Pratinjau",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letters/{{letterId}}/preview",
+            "description": "Send and Download"
+          }
+        },
+        {
+          "name": "Tandai sudah diperiksa (RW)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{letterVersion}}\n}"
+            },
+            "url": "{{baseUrl}}/letters/{{letterId}}/check",
+            "description": "Tahap RW (WAIT_RW): Sekretaris RW menandai kelengkapan sudah diperiksa sebelum TTD Ketua RW."
+          }
+        },
+        {
+          "name": "Setujui & TTD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"letterId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"letterVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{letterVersion}}\n}"
+            },
+            "url": "{{baseUrl}}/letters/{{letterId}}/sign",
+            "description": "TTD sesuai tahap. Tahap RW: Ketua RW, atau Sekretaris RW atas nama Ketua RW (rwSigned.onBehalf = true)."
+          }
+        },
+        {
+          "name": "Revisi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"letterId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"letterVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{letterVersion}},\n  \"note\": \"Mohon lengkapi keperluan\"\n}"
+            },
+            "url": "{{baseUrl}}/letters/{{letterId}}/revise"
+          }
+        },
+        {
+          "name": "Tolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"letterId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"letterVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{letterVersion}},\n  \"note\": \"Bukan warga RT kami\"\n}"
+            },
+            "url": "{{baseUrl}}/letters/{{letterId}}/reject"
+          }
+        },
+        {
+          "name": "TTD massal (RW)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"{{letterId}}\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/letters/sign"
+          }
+        },
+        {
+          "name": "Unduh surat final",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letters/{{letterId}}/document",
+            "description": "Send and Download"
+          }
+        },
+        {
+          "name": "Buat ulang dokumen (RW)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/letters/{{letterId}}/document/regenerate"
+          }
+        },
+        {
+          "name": "Lampiran KTP",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/letters/{{letterId}}/attachments/ktp"
+          }
+        },
+        {
+          "name": "Verifikasi publik (QR)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/verify/<kode-dari-QR>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pengaduan (pengurus)",
+      "description": "Detail menyimpan complaintId, complaintVersion & photoId otomatis. Aksi hanya untuk pengurus RT dengan izin Tanggapi pengaduan; Admin RW hanya melihat.",
+      "item": [
+        {
+          "name": "Daftar pengaduan",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/complaints?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "complaints"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "NEW",
+                  "disabled": true,
+                  "description": "NEW | IN_PROGRESS | DONE | REJECTED"
+                },
+                {
+                  "key": "category",
+                  "value": "FACILITY",
+                  "disabled": true,
+                  "description": "ENVIRONMENT | CLEANLINESS | INFRASTRUCTURE | SERVICE | FACILITY | SECURITY | OTHER (wajib untuk type REPORT)"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"complaintId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"complaintVersion\", String(b.version));",
+                  "  if (b.photos && b.photos.length) pm.collectionVariables.set(\"photoId\", b.photos[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/complaints/{{complaintId}}"
+          }
+        },
+        {
+          "name": "Foto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/complaints/{{complaintId}}/photos/{{photoId}}"
+          }
+        },
+        {
+          "name": "Proses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"complaintId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"complaintVersion\", String(b.version));",
+                  "  if (b.photos && b.photos.length) pm.collectionVariables.set(\"photoId\", b.photos[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{complaintVersion}},\n  \"note\": \"Sudah dilaporkan ke petugas\"\n}"
+            },
+            "url": "{{baseUrl}}/complaints/{{complaintId}}/process"
+          }
+        },
+        {
+          "name": "Tandai selesai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"complaintId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"complaintVersion\", String(b.version));",
+                  "  if (b.photos && b.photos.length) pm.collectionVariables.set(\"photoId\", b.photos[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "version",
+                  "value": "{{complaintVersion}}",
+                  "type": "text"
+                },
+                {
+                  "key": "note",
+                  "value": "Lampu sudah diganti petugas.",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": [],
+                  "description": "Foto bukti opsional, maks. 3 (JPG/PNG ≤ 5 MB)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/complaints/{{complaintId}}/resolve"
+          }
+        },
+        {
+          "name": "Tolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"complaintId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"complaintVersion\", String(b.version));",
+                  "  if (b.photos && b.photos.length) pm.collectionVariables.set(\"photoId\", b.photos[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{complaintVersion}},\n  \"note\": \"Bukan wewenang RT, silakan ke kelurahan.\"\n}"
+            },
+            "url": "{{baseUrl}}/complaints/{{complaintId}}/reject"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pengumuman (pengurus)",
+      "description": "Terbit/Detail menyimpan announcementId & announcementVersion otomatis. Pengurus RT selalu mengirim ke RT-nya sendiri (targetAll/rtIds diabaikan).",
+      "item": [
+        {
+          "name": "Daftar",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/announcements?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "RW",
+                  "disabled": true,
+                  "description": "RW | RT"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Perkiraan penerima (semua RT)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/announcements/reach?targetAll=true"
+          }
+        },
+        {
+          "name": "Terbitkan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"announcementId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"announcementVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Kerja bakti Minggu 5 Okt",
+                  "type": "text"
+                },
+                {
+                  "key": "body",
+                  "value": "Kumpul di Balai Warga pukul 07.00. Alat disediakan RW.",
+                  "type": "text"
+                },
+                {
+                  "key": "targetAll",
+                  "value": "true",
+                  "type": "text",
+                  "description": "Admin RW: semua RT"
+                },
+                {
+                  "key": "rtIds",
+                  "value": "{{rtId}}",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "Admin RW: RT terpilih, dipisah koma"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Gambar opsional JPG/PNG ≤ 5 MB"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/announcements"
+          }
+        },
+        {
+          "name": "Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"announcementId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"announcementVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/announcements/{{announcementId}}"
+          }
+        },
+        {
+          "name": "Ubah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"announcementId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"announcementVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "version",
+                  "value": "{{announcementVersion}}",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Kerja bakti DIUNDUR ke Minggu 12 Okt",
+                  "type": "text"
+                },
+                {
+                  "key": "removeImage",
+                  "value": "true",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Gambar pengganti (opsional)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/announcements/{{announcementId}}"
+          }
+        },
+        {
+          "name": "Gambar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/announcements/{{announcementId}}/image"
+          }
+        },
+        {
+          "name": "Hapus / turunkan",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/announcements/{{announcementId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Keuangan RW & billing RT",
+      "description": "Admin RW: iuran setoran (generate billing), verifikasi kiriman RT, kas RW, laporan. Pengurus RT (izin Bayar tagihan RW, mis. ketua / bendahara RT): subfolder Tagihan dari RW.",
+      "item": [
+        {
+          "name": "Pengaturan kas",
+          "item": [
+            {
+              "name": "Lihat pengaturan",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/settings"
+              }
+            },
+            {
+              "name": "Simpan pengaturan",
+              "request": {
+                "description": "Awal pembukuan & saldo awal terkunci setelah ada bulan yang ditutup. Rekening = tujuan setoran RT (tampil di Tagihan dari RW).",
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"billingStart\": \"2026-08\",\n  \"openingBalance\": 2500000,\n  \"bankName\": \"BRI\",\n  \"accountNumber\": \"0123 4567 8901\",\n  \"accountName\": \"Kas RW 08\",\n  \"paymentNote\": \"Cantumkan kode RT di berita transfer.\"\n}"
+                },
+                "url": "{{baseUrl}}/finance/settings"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iuran setoran",
+          "item": [
+            {
+              "name": "Daftar iuran + ringkasan",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/dues"
+              }
+            },
+            {
+              "name": "Buat iuran bulanan per KK (3 item)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id !== undefined) pm.collectionVariables.set(\"dueId\", String(b.id));",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"dueVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "basis PER_HOUSEHOLD: tagihan RT = jumlah item per KK × jumlah KK aktif RT pada bulan tagihan.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Setoran bulanan\",\n  \"description\": \"Setoran kas RT ke RW\",\n  \"schedule\": \"MONTHLY\",\n  \"startPeriod\": \"2026-08\",\n  \"dueDay\": 10,\n  \"basis\": \"PER_HOUSEHOLD\",\n  \"components\": [\n    {\n      \"label\": \"Keamanan\",\n      \"amount\": 20000\n    },\n    {\n      \"label\": \"Kebersihan\",\n      \"amount\": 10000\n    },\n    {\n      \"label\": \"Operasional\",\n      \"amount\": 5000\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues"
+              }
+            },
+            {
+              "name": "Buat iuran per KK, nominal beda per RT",
+              "request": {
+                "description": "Item per KK dengan nominal khusus RT tertentu (rtAmounts). RT yang tidak dicantumkan memakai nominal bawaan; Rp 0 = item tidak ditagih di RT itu.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Setoran bulanan\",\n  \"schedule\": \"MONTHLY\",\n  \"startPeriod\": \"2026-08\",\n  \"dueDay\": 10,\n  \"basis\": \"PER_HOUSEHOLD\",\n  \"components\": [\n    {\n      \"label\": \"Keamanan\",\n      \"amount\": 20000,\n      \"rtAmounts\": [\n        {\n          \"rtId\": \"{{rtId}}\",\n          \"amount\": 25000\n        }\n      ]\n    },\n    {\n      \"label\": \"Kebersihan\",\n      \"amount\": 10000\n    },\n    {\n      \"label\": \"Operasional\",\n      \"amount\": 5000\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues"
+              }
+            },
+            {
+              "name": "Buat iuran bulanan per RT (nominal tetap)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id !== undefined) pm.collectionVariables.set(\"dueId\", String(b.id));",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"dueVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "basis PER_RT (bawaan): amounts = nominal tetap per RT. RT yang tidak dicantumkan tidak ditagih.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Setoran bulanan\",\n  \"description\": \"Setoran kas RT ke RW\",\n  \"schedule\": \"MONTHLY\",\n  \"startPeriod\": \"2026-08\",\n  \"dueDay\": 10,\n  \"amounts\": [\n    {\n      \"rtId\": \"{{rtId}}\",\n      \"amount\": 150000\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues"
+              }
+            },
+            {
+              "name": "Buat iuran tahunan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id !== undefined) pm.collectionVariables.set(\"dueId\", String(b.id));",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"dueVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Iuran tahunan RW\",\n  \"schedule\": \"YEARLY\",\n  \"startPeriod\": \"2026-01\",\n  \"dueMonth\": 3,\n  \"dueDay\": 28,\n  \"amounts\": [\n    {\n      \"rtId\": \"{{rtId}}\",\n      \"amount\": 500000\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues"
+              }
+            },
+            {
+              "name": "Buat iuran sekali bayar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id !== undefined) pm.collectionVariables.set(\"dueId\", String(b.id));",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"dueVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Iuran HUT RI\",\n  \"schedule\": \"ONCE\",\n  \"startPeriod\": \"2026-08\",\n  \"dueDate\": \"2026-08-10\",\n  \"amounts\": [\n    {\n      \"rtId\": \"{{rtId}}\",\n      \"amount\": 250000\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues"
+              }
+            },
+            {
+              "name": "Detail iuran",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/dues/{{dueId}}"
+              }
+            },
+            {
+              "name": "Ubah iuran / hentikan",
+              "request": {
+                "description": "version berupa angka; endPeriod = bulan terakhir ditagih.",
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": {{dueVersion}},\n  \"endPeriod\": \"2026-12\"\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues/{{dueId}}"
+              }
+            },
+            {
+              "name": "Nominal baru",
+              "request": {
+                "description": "Iuran per KK: { effectiveFrom, components }. Iuran per RT: { effectiveFrom, amounts }. Berlaku mulai bulan ini atau sesudahnya.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"effectiveFrom\": \"2026-11\",\n  \"components\": [\n    {\n      \"label\": \"Keamanan\",\n      \"amount\": 25000\n    },\n    {\n      \"label\": \"Kebersihan\",\n      \"amount\": 10000\n    },\n    {\n      \"label\": \"Operasional\",\n      \"amount\": 5000\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/finance/dues/{{dueId}}/rates"
+              }
+            },
+            {
+              "name": "Status per RT",
+              "request": {
+                "description": "Bulanan Jan–Des (?year=YYYY; bawaan tahun berjalan), tahunan 5 tahun, sekali bayar 1. Per RT: arrears (semua tahun), otherArrears (tunggakan di luar tahun yang ditampilkan + years), paidTotal (total lunas).",
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/dues/{{dueId}}/status"
+              }
+            },
+            {
+              "name": "Hapus iuran (belum ada setoran)",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/finance/dues/{{dueId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setoran RT",
+          "item": [
+            {
+              "name": "Tagihan satu RT",
+              "request": {
+                "description": "Tagihan yang bisa dicatat (s.d. 11 bulan di muka), tunggakan, riwayat setoran.",
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/rts/{{rtId}}/bills"
+              }
+            },
+            {
+              "name": "Catat setoran",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id !== undefined) pm.collectionVariables.set(\"depositId\", String(b.id));",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"depositVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "items: JSON [{ dueId, period }] — period bulanan YYYY-MM, tahunan YYYY, sekali bayar ONCE. Langsung lunas & masuk kas RW.",
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "rtId",
+                      "value": "{{rtId}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "items",
+                      "value": "[{\"dueId\":\"{{dueId}}\",\"period\":\"2026-08\"},{\"dueId\":\"{{dueId}}\",\"period\":\"2026-09\"}]",
+                      "type": "text"
+                    },
+                    {
+                      "key": "paidAt",
+                      "value": "2026-10-02",
+                      "type": "text"
+                    },
+                    {
+                      "key": "method",
+                      "value": "TRANSFER",
+                      "type": "text",
+                      "description": "CASH | TRANSFER"
+                    },
+                    {
+                      "key": "note",
+                      "value": "Transfer dari rekening Bendahara RT",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": [],
+                      "description": "Bukti opsional JPG/PNG/PDF ≤ 5 MB"
+                    }
+                  ]
+                },
+                "url": "{{baseUrl}}/finance/deposits"
+              }
+            },
+            {
+              "name": "Riwayat setoran",
+              "request": {
+                "description": "Filter opsional: rtId, dueId, status=RECORDED|VOID.",
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/deposits?rtId={{rtId}}&page=1&pageSize=20"
+              }
+            },
+            {
+              "name": "Detail setoran",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/deposits/{{depositId}}"
+              }
+            },
+            {
+              "name": "Bukti setoran",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/deposits/{{depositId}}/proof"
+              }
+            },
+            {
+              "name": "Antrean verifikasi",
+              "request": {
+                "description": "Kiriman pengurus RT yang menunggu verifikasi (meta.pending = jumlahnya).",
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/deposits?status=PENDING&page=1&pageSize=20"
+              }
+            },
+            {
+              "name": "Setujui kiriman RT",
+              "request": {
+                "description": "Lunas & masuk kas RW pada tanggal verifikasi.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": {{depositVersion}}\n}"
+                },
+                "url": "{{baseUrl}}/finance/deposits/{{depositId}}/approve"
+              }
+            },
+            {
+              "name": "Tolak kiriman RT",
+              "request": {
+                "description": "Alasan tampil di pengurus RT.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": {{depositVersion}},\n  \"note\": \"Nominal transfer kurang\"\n}"
+                },
+                "url": "{{baseUrl}}/finance/deposits/{{depositId}}/reject"
+              }
+            },
+            {
+              "name": "Batalkan setoran (salah catat)",
+              "request": {
+                "description": "version berupa angka.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": {{depositVersion}},\n  \"note\": \"Salah catat nominal\"\n}"
+                },
+                "url": "{{baseUrl}}/finance/deposits/{{depositId}}/void"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tagihan dari RW (pengurus RT)",
+          "description": "Login sebagai pengurus RT dengan izin Bayar tagihan RW (bawaan Ketua & Bendahara RT).",
+          "item": [
+            {
+              "name": "Tagihan RT saya",
+              "request": {
+                "description": "Per iuran: periode berjalan, yang bisa dibayar, tunggakan; totals; riwayat setoran; payTo = rekening RW.",
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/rt-bills"
+              }
+            },
+            {
+              "name": "Kirim pembayaran",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id !== undefined) pm.collectionVariables.set(\"depositId\", String(b.id));",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"depositVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "items: JSON [{ dueId, period }]. Bukti wajib untuk TRANSFER. Status PENDING sampai diverifikasi Admin RW. Maks. 10 per jam.",
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "items",
+                      "value": "[{\"dueId\":\"{{dueId}}\",\"period\":\"2026-08\"},{\"dueId\":\"{{dueId}}\",\"period\":\"2026-09\"}]",
+                      "type": "text"
+                    },
+                    {
+                      "key": "paidAt",
+                      "value": "2026-10-05",
+                      "type": "text"
+                    },
+                    {
+                      "key": "method",
+                      "value": "TRANSFER",
+                      "type": "text",
+                      "description": "CASH | TRANSFER"
+                    },
+                    {
+                      "key": "note",
+                      "value": "Transfer dari rekening Bendahara RT",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": [],
+                      "description": "Bukti JPG/PNG/PDF ≤ 5 MB (wajib untuk transfer)"
+                    }
+                  ]
+                },
+                "url": "{{baseUrl}}/finance/rt-deposits"
+              }
+            },
+            {
+              "name": "Riwayat setoran RT saya",
+              "request": {
+                "description": "Filter opsional: status=PENDING|RECORDED|REJECTED|CANCELLED|VOID. reviewNote = alasan penolakan.",
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/rt-deposits?page=1&pageSize=20"
+              }
+            },
+            {
+              "name": "Bukti setoran saya",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/rt-deposits/{{depositId}}/proof"
+              }
+            },
+            {
+              "name": "Batalkan kiriman",
+              "request": {
+                "description": "Hanya selama PENDING.",
+                "method": "DELETE",
+                "url": "{{baseUrl}}/finance/rt-deposits/{{depositId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kas",
+          "item": [
+            {
+              "name": "Transaksi per bulan",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/transactions?period={{period}}"
+              }
+            },
+            {
+              "name": "Tambah transaksi",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id) pm.collectionVariables.set(\"transactionId\", b.id);",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"transactionVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "type",
+                      "value": "OUT",
+                      "type": "text",
+                      "description": "IN | OUT"
+                    },
+                    {
+                      "key": "amount",
+                      "value": "175000",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Beli 5 lampu jalan LED",
+                      "type": "text"
+                    },
+                    {
+                      "key": "date",
+                      "value": "2026-10-03",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": [],
+                      "description": "Bukti opsional JPG/PNG/PDF ≤ 5 MB"
+                    }
+                  ]
+                },
+                "url": "{{baseUrl}}/finance/transactions"
+              }
+            },
+            {
+              "name": "Ubah transaksi",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const b = pm.response.json();",
+                      "  if (b.id) pm.collectionVariables.set(\"transactionId\", b.id);",
+                      "  if (b.version !== undefined) pm.collectionVariables.set(\"transactionVersion\", String(b.version));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "version",
+                      "value": "{{transactionVersion}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "amount",
+                      "value": "180000",
+                      "type": "text"
+                    },
+                    {
+                      "key": "removeProof",
+                      "value": "true",
+                      "type": "text",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "url": "{{baseUrl}}/finance/transactions/{{transactionId}}"
+              }
+            },
+            {
+              "name": "Bukti transaksi",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/transactions/{{transactionId}}/proof"
+              }
+            },
+            {
+              "name": "Hapus transaksi",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/finance/transactions/{{transactionId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Laporan",
+          "item": [
+            {
+              "name": "Ringkasan",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/summary"
+              }
+            },
+            {
+              "name": "Laporan bulanan",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/reports"
+              }
+            },
+            {
+              "name": "Tutup buku",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/finance/reports/{{period}}/close"
+              }
+            },
+            {
+              "name": "Buka kembali",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/finance/reports/{{period}}/reopen"
+              }
+            },
+            {
+              "name": "Export Excel",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/finance/reports/export?from=2026-07&to=2026-10"
+              },
+              "description": "Send and Download"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Data Warga (pengurus)",
+      "description": "Login sebagai Ketua/Sekretaris RT untuk menambah/mengubah. Admin RW & Bendahara hanya melihat.",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/households?status=ACTIVE&page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "households"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "description": "ACTIVE | MOVED"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "nama / no. rumah / NIK lengkap"
+                },
+                {
+                  "key": "complete",
+                  "value": "false",
+                  "disabled": true
+                },
+                {
+                  "key": "rtId",
+                  "value": "{{rtId}}",
+                  "disabled": true,
+                  "description": "khusus Admin RW"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Siapkan data KK (tanpa akun)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set(\"householdId\", body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rtId\": \"{{rtId}}\",\n  \"nik\": \"3201010101010001\",\n  \"headName\": \"Budi Santoso\",\n  \"kkNumber\": \"3201010101010002\",\n  \"houseNo\": \"A-12\",\n  \"street\": \"Jl. Kenari\",\n  \"members\": [\n    {\n      \"name\": \"Sinta Santoso\",\n      \"relation\": \"SPOUSE\"\n    },\n    {\n      \"name\": \"Bima Santoso\",\n      \"relation\": \"CHILD\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/households",
+            "description": "Admin RW (rtId wajib) atau Ketua/Sekretaris RT. Tanpa phone & password: warga mengaktifkan akun sendiri lewat NIK. Tambahkan phone + password untuk langsung membuatkan akun (wajib ganti password saat login pertama)."
+          }
+        },
+        {
+          "name": "Belum daftar aplikasi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households?activated=false&page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "Import Excel — template",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households/import/template"
+          }
+        },
+        {
+          "name": "Import Excel — pratinjau",
+          "request": {
+            "description": "Pilih file .xlsx/.csv. Mengembalikan jumlah baris baru, NIK yang sudah ada (dilewati), dan baris bermasalah. Belum menyimpan.",
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/households/import"
+          }
+        },
+        {
+          "name": "Import Excel — simpan",
+          "request": {
+            "description": "commit=true. Ditolak (422 IMPORT_INVALID) bila masih ada baris bermasalah — tidak ada yang disimpan.",
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "commit",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/households/import"
+          }
+        },
+        {
+          "name": "Pendaftaran menunggu persetujuan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households?registration=PENDING&page=1&pageSize=50"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const h = pm.response.json().data[0];",
+                  "  if (h) pm.collectionVariables.set(\"householdId\", h.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setujui pendaftaran",
+          "request": {
+            "description": "Admin RW / Ketua / Sekretaris RT. Warga mendapat notifikasi.",
+            "method": "POST",
+            "url": "{{baseUrl}}/households/{{householdId}}/approve"
+          }
+        },
+        {
+          "name": "Tolak pendaftaran",
+          "request": {
+            "description": "Sesi warga dicabut; alasan tampil saat login. Warga boleh daftar ulang.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Bukan warga RT ini.\"\n}"
+            },
+            "url": "{{baseUrl}}/households/{{householdId}}/reject"
+          }
+        },
+        {
+          "name": "Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households/{{householdId}}"
+          }
+        },
+        {
+          "name": "Identitas lengkap (NIK & KK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households/{{householdId}}/identity"
+          }
+        },
+        {
+          "name": "Edit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"houseNo\": \"A-12\",\n  \"street\": \"Jl. Melati\",\n  \"residenceStatus\": \"OWNED\"\n}"
+            },
+            "url": "{{baseUrl}}/households/{{householdId}}"
+          }
+        },
+        {
+          "name": "Anggota keluarga",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": [\n    {\n      \"name\": \"Sri Rahayu\",\n      \"relation\": \"SPOUSE\",\n      \"dob\": \"1983-02-01\"\n    },\n    {\n      \"name\": \"Budi\",\n      \"relation\": \"CHILD\",\n      \"dob\": \"2010-09-09\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/households/{{householdId}}/members"
+          }
+        },
+        {
+          "name": "Upload KTP",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pilih foto KTP (JPG/PNG, maks. 5 MB)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/households/{{householdId}}/ktp"
+          }
+        },
+        {
+          "name": "Lihat KTP",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households/{{householdId}}/ktp"
+          }
+        },
+        {
+          "name": "Reset password akun warga",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"ResetRT123\"\n}"
+            },
+            "url": "{{baseUrl}}/households/{{householdId}}/account/password"
+          }
+        },
+        {
+          "name": "Lepas akun aplikasi",
+          "request": {
+            "description": "Akun, sesi & perangkat dihapus; No. HP dikosongkan. Warga bisa aktivasi ulang lewat NIK.",
+            "method": "DELETE",
+            "url": "{{baseUrl}}/households/{{householdId}}/account"
+          }
+        },
+        {
+          "name": "Tandai pindah",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movedAt\": \"2026-10-01\",\n  \"note\": \"Pindah ke Bandung\"\n}"
+            },
+            "url": "{{baseUrl}}/households/{{householdId}}/move"
+          }
+        },
+        {
+          "name": "Hapus (salah input)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/households/{{householdId}}"
+          }
+        },
+        {
+          "name": "Permintaan lupa password",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/households/password-requests?status=PENDING"
+          }
+        },
+        {
+          "name": "Permintaan lupa password — abaikan",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/households/password-requests/<id permintaan>/dismiss"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Aplikasi Warga",
+      "description": "Alur daftar warga:\n1. Daftar RT (publik) — `rtId` otomatis diisi RT pertama (ubah manual bila perlu RT lain).\n2. Daftar — isi nama, NIK, No. HP, password. Token warga tersimpan otomatis; status `approval` = PENDING.\n3. (Pengurus) Data Warga → Pendaftaran menunggu persetujuan → Setujui / Tolak pendaftaran.\n4. Login warga — `identifier` = No. HP atau NIK.\nSelama PENDING, endpoint selain profil, data KK, anggota, KTP, beranda, notifikasi & perangkat menjawab 403 VERIFICATION_PENDING.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{wargaAccessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Daftar RT (publik)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/auth/rts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const rt = pm.response.json().data[0];",
+                  "  if (rt) pm.collectionVariables.set(\"rtId\", rt.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set(\"wargaAccessToken\", body.accessToken);",
+                  "  pm.collectionVariables.set(\"wargaRefreshToken\", body.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Publik. Langsung login dengan approval PENDING sampai disetujui pengurus. Maks. 5 per jam per IP.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headName\": \"Budi Santoso\",\n  \"nik\": \"3201010101010001\",\n  \"phone\": \"081234567890\",\n  \"rtId\": \"{{rtId}}\",\n  \"password\": \"PasswordKuat1\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/auth/register"
+          }
+        },
+        {
+          "name": "Login warga",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set(\"wargaAccessToken\", body.accessToken);",
+                  "  pm.collectionVariables.set(\"wargaRefreshToken\", body.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{wargaPhone}}\",\n  \"password\": \"{{wargaPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/auth/login",
+            "description": "identifier = No. HP atau NIK kepala keluarga (16 digit)."
+          }
+        },
+        {
+          "name": "Profil & data KK",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/me"
+          }
+        },
+        {
+          "name": "Jenis surat",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/letter-templates"
+          }
+        },
+        {
+          "name": "Ajukan surat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"letterId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"letterVersion\", String(b.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "templateId",
+                  "value": "{{templateId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "data",
+                  "value": "{\"keperluan\":\"Mengurus KTP baru\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": [],
+                  "description": "Opsional, maks. 3 (JPG/PNG/PDF ≤ 5 MB)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/warga/letters"
+          }
+        },
+        {
+          "name": "Surat saya",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/letters"
+          }
+        },
+        {
+          "name": "Surat saya — detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/letters/{{letterId}}"
+          }
+        },
+        {
+          "name": "Perbaiki surat",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "value": "{\"keperluan\":\"Mengurus KTP elektronik baru\"}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/warga/letters/{{letterId}}"
+          }
+        },
+        {
+          "name": "Surat saya — unduh",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/letters/{{letterId}}/document",
+            "description": "Send and Download"
+          }
+        },
+        {
+          "name": "Ganti password (wajib login pertama)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 204) {",
+                  "  // Simpan password baru agar Login warga berikutnya memakai password ini.",
+                  "  pm.collectionVariables.set(\"wargaPassword\", JSON.parse(pm.request.body.raw).newPassword);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{wargaPassword}}\",\n  \"newPassword\": \"WargaBaru99\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/me/password"
+          }
+        },
+        {
+          "name": "Lengkapi data KK",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kkNumber\": \"3201019876540001\",\n  \"headDob\": \"1980-05-17\",\n  \"job\": \"Wiraswasta\",\n  \"houseNo\": \"A-12\",\n  \"street\": \"Jl. Melati\",\n  \"residenceStatus\": \"RENTED\",\n  \"rental\": {\n    \"ownerName\": \"H. Abdul\",\n    \"ownerPhone\": \"081300001111\",\n    \"startDate\": \"2026-01-01\",\n    \"endDate\": \"2027-06-30\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/warga/household"
+          }
+        },
+        {
+          "name": "Anggota keluarga",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": [\n    {\n      \"name\": \"Sri Rahayu\",\n      \"relation\": \"SPOUSE\",\n      \"dob\": \"1983-02-01\"\n    },\n    {\n      \"name\": \"Budi\",\n      \"relation\": \"CHILD\",\n      \"dob\": \"2010-09-09\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/warga/household/members"
+          }
+        },
+        {
+          "name": "Upload KTP",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pilih foto KTP (JPG/PNG, maks. 5 MB)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/warga/household/ktp"
+          }
+        },
+        {
+          "name": "Lihat KTP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/household/ktp"
+          }
+        },
+        {
+          "name": "Refresh token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set(\"wargaAccessToken\", body.accessToken);",
+                  "  pm.collectionVariables.set(\"wargaRefreshToken\", body.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{wargaRefreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{wargaRefreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/auth/logout"
+          }
+        },
+        {
+          "name": "Pengaduan — kategori",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/complaints/categories"
+          }
+        },
+        {
+          "name": "Pengaduan — kirim",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const b = pm.response.json();",
+                  "  if (b.id) pm.collectionVariables.set(\"complaintId\", b.id);",
+                  "  if (b.version !== undefined) pm.collectionVariables.set(\"complaintVersion\", String(b.version));",
+                  "  if (b.photos && b.photos.length) pm.collectionVariables.set(\"photoId\", b.photos[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "category",
+                  "value": "FACILITY",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Lampu jalan mati di Gg. Kenanga",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Tiga titik lampu padam sejak 3 hari, jalan gelap setelah magrib.",
+                  "type": "text"
+                },
+                {
+                  "key": "location",
+                  "value": "Gg. Kenanga ujung timur",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": [],
+                  "description": "Opsional, maks. 3 (JPG/PNG ≤ 5 MB)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/warga/complaints"
+          }
+        },
+        {
+          "name": "Pengaduan — daftar saya",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/complaints"
+          }
+        },
+        {
+          "name": "Pengaduan — detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/complaints/{{complaintId}}"
+          }
+        },
+        {
+          "name": "Pengaduan — foto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/complaints/{{complaintId}}/photos/{{photoId}}"
+          }
+        },
+        {
+          "name": "Pengumuman — daftar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/announcements"
+          }
+        },
+        {
+          "name": "Pengumuman — baca",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/announcements/{{announcementId}}"
+          }
+        },
+        {
+          "name": "Pengumuman — gambar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/announcements/{{announcementId}}/image"
+          }
+        },
+        {
+          "name": "Beranda",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/home"
+          }
+        },
+        {
+          "name": "Info RT & kontak pengurus",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/rt"
+          }
+        },
+        {
+          "name": "Notifikasi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/warga/notifications?page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "Notifikasi — tandai semua dibaca",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/warga/notifications/read"
+          }
+        },
+        {
+          "name": "Perangkat — daftar token FCM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"<token FCM dari aplikasi>\",\n  \"platform\": \"ANDROID\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/devices"
+          }
+        },
+        {
+          "name": "Perangkat — hapus token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"<token FCM dari aplikasi>\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/devices"
+          }
+        },
+        {
+          "name": "Lupa password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"081234567890\"\n}"
+            },
+            "url": "{{baseUrl}}/warga/auth/forgot-password"
+          }
+        }
+      ]
+    }
+  ]
+}

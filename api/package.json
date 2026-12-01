@@ -1,0 +1,63 @@
+{
+  "name": "rw08-api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 4000",
+    "build": "next build",
+    "start": "next start -p 4000",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "db:generate": "prisma generate",
+    "keys:generate": "node scripts/generate-keys.mjs",
+    "admin:create": "tsx --env-file=.env scripts/create-rw-admin.ts",
+    "rt-admin:create": "tsx --env-file=.env scripts/create-rt-admin.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "argon2": "^0.44.0",
+    "docxtemplater": "^3.71.0",
+    "exceljs": "^4.4.0",
+    "html-to-docx": "^1.8.0",
+    "jose": "^6.1.0",
+    "next": "15.5.28",
+    "pdf-lib": "^1.17.1",
+    "pizzip": "^3.3.0",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "sanitize-html": "^2.18.0",
+    "sharp": "0.35.5",
+    "zod": "^4.1.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.1.13",
+    "@types/sanitize-html": "^2.16.2",
+    "prisma": "^6.19.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.2",
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^3.2.7"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "argon2@0.44.0": true,
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "sharp": "0.35.5"
+  }
+}

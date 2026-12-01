@@ -1,0 +1,424 @@
+@import "tailwindcss";
+
+/* Mode gelap dinonaktifkan di portal pengurus (selalu terang). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ───────────── Rewwin Civic Prestige ───────────── */
+:root {
+  --primary: #003178;
+  --primary-container: #0d47a1;
+  --on-primary: #ffffff;
+  --on-primary-container: #a1bbff;
+  --primary-fixed: #d9e2ff;
+  --on-primary-fixed: #001945;
+
+  --secondary: #bb0318;
+  --secondary-container: #df2a2e;
+  --on-secondary: #ffffff;
+  --secondary-fixed: #ffdad6;
+  --on-secondary-fixed: #410003;
+
+  --tertiary: #003d29;
+  --tertiary-container: #00573b;
+  --on-tertiary: #ffffff;
+  --tertiary-fixed: #85f8c4;
+  --on-tertiary-container: #5cd19f;
+
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --on-error: #ffffff;
+  --on-error-container: #93000a;
+
+  --background: #faf8ff;
+  --on-background: #131b2e;
+  --surface: #faf8ff;
+  --surface-dim: #d2d9f4;
+  --surface-bright: #faf8ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f2f3ff;
+  --surface-container: #eaedff;
+  --surface-container-high: #e2e7ff;
+  --surface-container-highest: #dae2fd;
+  --on-surface: #131b2e;
+  --on-surface-variant: #434652;
+  --outline: #737783;
+  --outline-variant: #c3c6d4;
+  --inverse-surface: #283044;
+  --inverse-on-surface: #eef0ff;
+
+  /* Alias legacy agar halaman lama tetap terbaca selama migrasi */
+  --paper: var(--background);
+  --ink: var(--on-surface);
+  --line: var(--outline-variant);
+  --accent: var(--secondary);
+  --accent-100: var(--secondary-fixed);
+  --accent-200: #ffc9c4;
+  --accent-400: #ff8a80;
+  --accent-600: #930010;
+  --accent-700: #930010;
+  --accent-800: #410003;
+  --neutral-100: var(--surface-container-low);
+  --neutral-200: var(--surface-container);
+  --neutral-300: var(--outline-variant);
+  --neutral-500: var(--outline);
+  --neutral-800: var(--on-surface-variant);
+
+  --shadow-sm: 0 1px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 25px -5px rgba(13, 71, 161, 0.12);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --primary: #b0c6ff;
+  --primary-container: #2b5bb5;
+  --on-primary: #001945;
+  --on-primary-container: #d9e2ff;
+  --primary-fixed: #00429c;
+  --on-primary-fixed: #d9e2ff;
+
+  --secondary: #ffb3ac;
+  --secondary-container: #930010;
+  --on-secondary: #410003;
+  --secondary-fixed: #930010;
+  --on-secondary-fixed: #ffdad6;
+
+  --tertiary: #68dba9;
+  --tertiary-container: #005137;
+  --on-tertiary: #002114;
+  --tertiary-fixed: #005137;
+  --on-tertiary-container: #85f8c4;
+
+  --error: #ffb4ab;
+  --error-container: #93000a;
+  --on-error: #690005;
+  --on-error-container: #ffdad6;
+
+  --background: #101525;
+  --on-background: #eef0ff;
+  --surface: #101525;
+  --surface-dim: #101525;
+  --surface-bright: #363b4e;
+  --surface-container-lowest: #0b1020;
+  --surface-container-low: #181d2e;
+  --surface-container: #1c2133;
+  --surface-container-high: #262b3e;
+  --surface-container-highest: #313649;
+  --on-surface: #eef0ff;
+  --on-surface-variant: #c3c6d4;
+  --outline: #8d90a0;
+  --outline-variant: #434652;
+  --inverse-surface: #eef0ff;
+  --inverse-on-surface: #283044;
+
+  --paper: var(--background);
+  --ink: var(--on-surface);
+  --line: var(--outline-variant);
+  --accent: var(--secondary);
+  --accent-100: #4a1a1a;
+  --accent-200: #5c2222;
+  --accent-400: #ff8a80;
+  --accent-600: #ffb3ac;
+  --accent-700: #ffdad6;
+  --accent-800: #ffdad6;
+  --neutral-100: var(--surface-container-low);
+  --neutral-200: var(--surface-container);
+  --neutral-300: var(--outline-variant);
+  --neutral-500: var(--outline);
+  --neutral-800: var(--on-surface-variant);
+
+  --shadow-sm: 0 1px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-primary-fixed: var(--primary-fixed);
+  --color-on-primary-fixed: var(--on-primary-fixed);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-fixed: var(--secondary-fixed);
+  --color-on-secondary-fixed: var(--on-secondary-fixed);
+
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-fixed: var(--tertiary-fixed);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+
+  --color-error: var(--error);
+  --color-error-container: var(--error-container);
+  --color-on-error: var(--on-error);
+  --color-on-error-container: var(--on-error-container);
+
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+  --color-muted: var(--on-surface-variant);
+  --color-faint: var(--outline);
+  --color-hover: color-mix(in srgb, var(--on-surface) 6%, transparent);
+  --color-accent: var(--accent);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-400: var(--accent-400);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-800: var(--neutral-800);
+
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-sm: 0.5rem;
+  --radius-DEFAULT: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--background);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    min-height: 100%;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  input,
+  select,
+  textarea {
+    border-radius: 0.75rem;
+  }
+}
+
+/* Halaman A4 editor template */
+.tpl-page {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.tpl-page p {
+  margin: 0 0 0.6em;
+}
+.tpl-page h1,
+.tpl-page h2,
+.tpl-page h3 {
+  font-family: inherit;
+  font-weight: 700;
+  margin: 0.6em 0;
+}
+.tpl-page h1 {
+  font-size: 1.4em;
+}
+.tpl-page h2 {
+  font-size: 1.2em;
+}
+.tpl-page ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+  margin: 0 0 0.6em;
+}
+.tpl-page ul {
+  list-style: disc;
+  padding-left: 1.6em;
+  margin: 0 0 0.6em;
+}
+.tpl-page table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6em 0;
+}
+.tpl-page td,
+.tpl-page th {
+  border: 1px solid #999;
+  padding: 4px 8px;
+  vertical-align: top;
+}
+.tpl-page td p,
+.tpl-page th p {
+  margin: 0;
+}
+.tpl-page .selectedCell {
+  background: rgba(13, 71, 161, 0.08);
+}
+.tpl-var {
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-container-low));
+  color: var(--on-surface);
+  padding: 0 3px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  border-radius: 0.25rem;
+}
+[data-theme="dark"] .tpl-var {
+  background: color-mix(in srgb, var(--primary) 28%, var(--surface-container));
+}
+
+@layer components {
+  .rule-double {
+    border-bottom: 1px solid var(--outline-variant);
+  }
+  .eyebrow {
+    font-family: var(--font-label);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--outline);
+    font-weight: 600;
+  }
+  .meta {
+    font-size: 13px;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--on-surface-variant);
+  }
+  .paper-frame {
+    background: var(--surface-container-lowest);
+    border: 1px solid var(--outline-variant);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Civic cards (+ alias legacy balai-* bila masih tersisa) */
+  .civic-card,
+  .balai-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border: 1px solid color-mix(in srgb, var(--on-surface) 6%, transparent);
+    background: var(--surface-container-lowest);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .civic-card-hero,
+  .balai-card-hero {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+    background: var(--surface-container-lowest);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-md);
+  }
+  .civic-aside,
+  .balai-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border: 1px solid color-mix(in srgb, var(--on-surface) 6%, transparent);
+    background: var(--surface-container-low);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .civic-inset,
+  .balai-inset {
+    border: 1px dashed var(--outline-variant);
+    background: var(--surface-container-low);
+    border-radius: 1rem;
+  }
+  .civic-select,
+  .balai-select {
+    min-height: 2.75rem;
+    width: 100%;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface-container-lowest);
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+    color: var(--on-surface);
+    border-radius: 0.75rem;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .civic-select:focus,
+  .balai-select:focus {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+  .civic-table-wrap,
+  .balai-table-wrap {
+    border: 1px solid color-mix(in srgb, var(--on-surface) 6%, transparent);
+    background: var(--surface-container-lowest);
+    padding: 0 1rem 0.25rem;
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .civic-empty,
+  .balai-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px dashed var(--outline-variant);
+    background: var(--surface-container-low);
+    padding: 3rem 1.5rem;
+    text-align: center;
+    border-radius: 1.5rem;
+  }
+  .civic-callout,
+  .balai-callout {
+    border: 1px solid var(--outline-variant);
+    background: var(--surface-container-low);
+    padding: 0.875rem 1rem;
+    font-size: 0.875rem;
+    border-radius: 1rem;
+  }
+  .civic-callout-urgent,
+  .balai-callout-urgent {
+    border-color: color-mix(in srgb, var(--secondary) 35%, transparent);
+    background: var(--secondary-fixed);
+    color: var(--on-secondary-fixed);
+  }
+}
